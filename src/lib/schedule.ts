@@ -5,6 +5,7 @@ export const scheduleSchema = z.object({ data: z.string().regex(/^\d{4}-\d{2}-\d
 export type Person = z.infer<typeof personSchema>;
 export type Line = z.infer<typeof lineSchema>;
 export type Schedule = z.infer<typeof scheduleSchema>;
+export type Region = Schedule['regiao'];
 export interface Employee { id: string; codigo: string; nome: string; cargo: string; tipo_motorista: string; regiao: string; situacao: string; admissao: string | null }
 export interface Reference { id: string; codigo: string; nome: string; nome_curto: string; cargo: string; colaborador_id: string | null }
 export interface Fleet { id: string; numero: string; placa: string; tipo: string; regiao: string; sufixo: string }
@@ -24,7 +25,25 @@ export function duplicatePeople(lines: Line[], refs: Reference[]=[]): string[] {
 }
 export function missingDrivers(lines: Line[]) {return lines.filter(l=>!l.parada&&!l.equipe.some(p=>p.slot===0&&p.nome.trim())).map(l=>l.frota);}
 export function outsideEmployees(employees: Employee[],lines: Line[],refs: Reference[],region: string){const ids=new Set(lines.filter(l=>!l.parada).flatMap(l=>l.equipe.map(p=>effectivePerson(p,refs).colaborador_id)));return employees.filter(e=>e.regiao===region&&!ids.has(e.id));}
-export function parseRows(rows: unknown[][], refs: Reference[], employees: Employee[], fleets: Fleet[], region: 'Presidente Dutra'|'Colinas'): Schedule {
+export function manualPerson(name: string, slot: number, kind: 'Diarista'|'Freteiro'): Person {
+ return {slot,nome:name.trim(),codigo:'',colaborador_id:null,diarista:kind==='Diarista',externo:kind==='Freteiro'};
+}
+export function splitScheduleByRegion(schedule: Schedule, fleets: Fleet[], employees: Employee[]): Record<Region,Schedule> {
+ const build=(region:Region):Schedule=>{
+  const regionalLines=schedule.linhas.filter(line=>{
+   const fleet=fleets.find(f=>f.id===line.frota_id)??fleets.find(f=>normalize(f.numero)===normalize(line.frota)&&(line.frota!=='FRET'||normalize(f.placa)===normalize(line.placa)));
+   const lineRegion:Region=fleet?.regiao==='Colinas'||fleet?.regiao==='Presidente Dutra'?fleet.regiao:line.pa?'Colinas':schedule.regiao;
+   return lineRegion===region;
+  }).map(line=>({...line,pa:region==='Colinas'}));
+  const avulsos=schedule.avulsos.filter(person=>{
+   const employee=employees.find(e=>e.id===person.colaborador_id);
+   return (employee?.regiao??schedule.regiao)===region;
+  });
+  return {...schedule,regiao:region,linhas:regionalLines,avulsos,substituir:false};
+ };
+ return {'Presidente Dutra':build('Presidente Dutra'),Colinas:build('Colinas')};
+}
+export function parseRows(rows: unknown[][], refs: Reference[], employees: Employee[], fleets: Fleet[], region: Region): Schedule {
  const hi=rows.findIndex(r=>r.some(v=>normalize(v)==='FROTA')&&r.some(v=>normalize(v)==='MOTORISTA'));
  if(hi<0)throw new Error('Não encontrei os títulos Frota e Motorista. Use o modelo da escala do dia.');
  const header=rows[hi]??[]; const index=new Map(header.map((v,i)=>[normalize(v),i]));

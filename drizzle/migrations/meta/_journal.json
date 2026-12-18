@@ -15,6 +15,13 @@
       "when": 1797621266922,
       "tag": "0001_fix_schedule_save_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797627700275,
+      "tag": "0002_save_regional_schedule_import",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { z } from 'zod';
-import { scheduleSchema, duplicatePeople, effectivePerson, type Reference } from './schedule';
+import { scheduleSchema, duplicatePeople, effectivePerson, type Reference, type Schedule, type Fleet } from './schedule';
 import type { Database, Json } from '@/integrations/supabase/types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 async function owner(db: SupabaseClient<Database>, userId: string){const {data,error}=await db.from('app_access').select('user_id').eq('user_id',userId).maybeSingle();if(error||!data)throw new Error('Este sistema é de uso exclusivo do proprietário.');}
@@ -20,11 +20,32 @@ export const getDiscarData=createServerFn({method:'GET'}).middleware([requireSup
  const absences=await all((a,b)=>db.from('ausencias').select('*').eq('data',data.date).order('id').range(a,b));
  return {employees,refs,fleets,fixed,days,schedule,absences};
 });
+function prepareSchedule(data:Schedule,refs:Reference[],fleets:Fleet[]):Schedule{
+ const lines=data.linhas.map(l=>{
+  const fleet=fleets.find(f=>f.id===l.frota_id);
+  if(fleet&&fleet.regiao!==data.regiao)throw new Error(`A frota ${l.frota} pertence a ${fleet.regiao}. Revise a separação regional.`);
+  return {...l,pa:data.regiao==='Colinas',equipe:l.equipe.map(p=>effectivePerson(p,refs))};
+ });
+ const duplicates=duplicatePeople(lines);if(duplicates.length)throw new Error(`Colaboradores repetidos em ${data.regiao}: ${duplicates.join(', ')}. Corrija antes de salvar.`);
+ return {...data,linhas:lines};
+}
+async function scheduleReferences(db:SupabaseClient<Database>){
+ const [refs,fleets]=await Promise.all([
+  all((a,b)=>db.from('correspondencias').select('*').order('id').range(a,b)),
+  all((a,b)=>db.from('frotas').select('*').order('id').range(a,b))]);
+ return {refs:refs as Reference[],fleets:fleets as Fleet[]};
+}
 export const saveSchedule=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(scheduleSchema).handler(async({data,context})=>{
- await owner(context.supabase,context.userId);const refs=await all((a,b)=>context.supabase.from('correspondencias').select('*').order('id').range(a,b));
- const lines=data.linhas.map(l=>({...l,equipe:l.equipe.map(p=>effectivePerson(p,refs as Reference[]))}));
- const duplicates=duplicatePeople(lines);if(duplicates.length)throw new Error(`Colaboradores repetidos: ${duplicates.join(', ')}. Corrija antes de salvar.`);
- const r=await context.supabase.rpc('save_schedule',{payload:{...data,linhas:lines} as unknown as Json});if(r.error)throw new Error(r.error.message);return r.data;
+ await owner(context.supabase,context.userId);const {refs,fleets}=await scheduleReferences(context.supabase);const prepared=prepareSchedule(data,refs,fleets);
+ const r=await context.supabase.rpc('save_schedule',{payload:prepared as unknown as Json});if(r.error)throw new Error(r.error.message);return r.data;
+});
+const regionalImportSchema=z.object({escalas:z.array(scheduleSchema).min(1).max(2)}).superRefine((value,ctx)=>{
+ if(new Set(value.escalas.map(s=>s.regiao)).size!==value.escalas.length)ctx.addIssue({code:'custom',message:'Cada região pode aparecer apenas uma vez.'});
+ if(new Set(value.escalas.map(s=>s.data)).size!==1)ctx.addIssue({code:'custom',message:'As escalas regionais devem ter a mesma data.'});
+});
+export const saveRegionalImport=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(regionalImportSchema).handler(async({data,context})=>{
+ await owner(context.supabase,context.userId);const {refs,fleets}=await scheduleReferences(context.supabase);const escalas=data.escalas.map(s=>prepareSchedule(s,refs,fleets));
+ const r=await context.supabase.rpc('save_schedule_pair',{payload:{escalas} as unknown as Json});if(r.error)throw new Error(r.error.message);return r.data;
 });
 const catalogInput=z.discriminatedUnion('kind',[
  z.object({kind:z.literal('employee'),id:z.string().uuid().optional(),nome:z.string().trim().min(2).max(200),codigo:z.string().max(30),cargo:z.enum(['Motorista','Ajudante']),tipo_motorista:z.string().max(30),regiao:z.enum(['Presidente Dutra','Colinas']),situacao:z.enum(['Ativo','Afastado'])}),
