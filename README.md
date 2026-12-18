@@ -1,19 +1,14 @@
-# Escala Inteligente
-
-Realize a leitura da planilha "ESCALA_DISTRIBUIÇÃO2 FIXA_12.2026" e "ESCALA D DIA 17.12.26 (PD)" e entenda como é padronizada, sugira um novo modelo mais dinâmico e profissional. 
-Use a planilha "Listagem empregados" para criar um BD separando por cargos "Motorista" e "Ajudante", separar também por região. Crie no BD as Frotas disponíveis 
-Crie também um processo automatizado para gerar um novo arquivo após a leitura do arquivo "ESCALA D DIA 18.12.26 (PD)" que é o modelo referencia. Separe as linhas contidas pelas frotas conforme o modelo da escala de hoje "ESCALA D DIA 17.12.26 (PD)", precisa conter tambem a sinalização dos colaboradores que estão fora da escala, folga, falta e atestado. Coloque opção de importar o arquivo para o sistema realizar a leitura e através dele gere a escala já separada corretamente, permitir a edição caso necessario. 
-Use a logo para criar uma identidade visual atraente.
+# Welcome to your Lovable project
 
 This project was built with [Lovable](https://lovable.dev).
 
 ## Build with Lovable
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/cb25061a-f660-4fe6-bd88-c9cbe81bc288).
+Open your project in the [Lovable editor](https://lovable.dev) and keep building.
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
+- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -25,3 +20,10 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Built with
+
+- TanStack Start
+- TypeScript
+- React
+- Tailwind CSS
