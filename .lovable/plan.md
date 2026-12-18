@@ -54,14 +54,14 @@ Importar arquivo do dia  ->  Conferência  ->  Escala do dia (editável)  ->  Ex
 ## Pontos assumidos
 
 - O arquivo de 18.12 não chegou anexado. A importação será construída sobre o layout do arquivo de 17.12, que tem o mesmo nome-padrão; se o de 18.12 tiver diferenças, ajusto ao recebê-lo.
-- Acesso com login por e-mail e senha para a equipe, já que o sistema guarda dados de funcionários. Se preferir outra forma, responda ao cartão de acesso.
+- Acesso único: só você entra, com e-mail e senha. Não haverá cadastro aberto para outras pessoas; sem login, nenhuma tela ou dado aparece.
 - Motoristas puxadores ficam junto dos motoristas, com o tipo identificado.
 
 ## Detalhes técnicos
 
 - Aplicação web (TanStack Start) com Lovable Cloud para banco de dados e login.
 - Tabelas: `regioes`, `colaboradores` (cargo, tipo de motorista, região, código da listagem, código da escala, nome curto, situação), `frotas` (número, placa, tipo, sufixo N/TN, PA, região), `escala_fixa` (mês, frota, motorista, ajudantes), `escalas` (data, região), `escala_linhas` (frota, placa, saída, mapa, rota, notas), `escala_alocacoes` (linha, colaborador ou nome de diarista, função), `ausencias` (data, colaborador, motivo: folga, falta, atestado, afastado, disponível).
-- Acesso às tabelas restrito a usuários autenticados; papéis em tabela própria (`user_roles`).
+- Acesso às tabelas restrito ao usuário autenticado; uma única conta, com criação de novas contas desativada depois do primeiro cadastro. Sem tabela de papéis, pois não há níveis de acesso.
 - Leitura e geração de Excel no navegador com a biblioteca SheetJS/ExcelJS; exportação formatada com as cores da marca.
 - Testes automatizados para as regras de importação: divisão frotas / fora da escala, reconhecimento por código e nome, detecção de pessoa duplicada.
 - Logo enviada como asset do app e base das cores (azul #1C3F94 e branco).
