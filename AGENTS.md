@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Keep scheduling rules and workbook parsing in client-safe src/lib modules, with tests in src/test; this separates import validation from presentation.
+- Store employee and fleet catalogs and day schedules in Lovable Cloud behind an explicit owner allowlist; authentication alone must not expose employee data.

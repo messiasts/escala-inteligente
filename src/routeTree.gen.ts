@@ -10,33 +10,141 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ColaboradoresRouteImport } from './routes/colaboradores'
+import { Route as EscalaRouteImport } from './routes/escala'
+import { Route as EscalaFixaRouteImport } from './routes/escala-fixa'
+import { Route as ForaDaEscalaRouteImport } from './routes/fora-da-escala'
+import { Route as FrotasRouteImport } from './routes/frotas'
+import { Route as ImportarRouteImport } from './routes/importar'
+import { Route as PendenciasRouteImport } from './routes/pendencias'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth.$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ColaboradoresRoute = ColaboradoresRouteImport.update({
+  id: '/colaboradores',
+  path: '/colaboradores',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EscalaRoute = EscalaRouteImport.update({
+  id: '/escala',
+  path: '/escala',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EscalaFixaRoute = EscalaFixaRouteImport.update({
+  id: '/escala-fixa',
+  path: '/escala-fixa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForaDaEscalaRoute = ForaDaEscalaRouteImport.update({
+  id: '/fora-da-escala',
+  path: '/fora-da-escala',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FrotasRoute = FrotasRouteImport.update({
+  id: '/frotas',
+  path: '/frotas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImportarRoute = ImportarRouteImport.update({
+  id: '/importar',
+  path: '/importar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PendenciasRoute = PendenciasRouteImport.update({
+  id: '/pendencias',
+  path: '/pendencias',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/colaboradores': typeof ColaboradoresRoute
+  '/escala': typeof EscalaRoute
+  '/escala-fixa': typeof EscalaFixaRoute
+  '/fora-da-escala': typeof ForaDaEscalaRoute
+  '/frotas': typeof FrotasRoute
+  '/importar': typeof ImportarRoute
+  '/pendencias': typeof PendenciasRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/colaboradores': typeof ColaboradoresRoute
+  '/escala': typeof EscalaRoute
+  '/escala-fixa': typeof EscalaFixaRoute
+  '/fora-da-escala': typeof ForaDaEscalaRoute
+  '/frotas': typeof FrotasRoute
+  '/importar': typeof ImportarRoute
+  '/pendencias': typeof PendenciasRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/colaboradores': typeof ColaboradoresRoute
+  '/escala': typeof EscalaRoute
+  '/escala-fixa': typeof EscalaFixaRoute
+  '/fora-da-escala': typeof ForaDaEscalaRoute
+  '/frotas': typeof FrotasRoute
+  '/importar': typeof ImportarRoute
+  '/pendencias': typeof PendenciasRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/colaboradores'
+    | '/escala'
+    | '/escala-fixa'
+    | '/fora-da-escala'
+    | '/frotas'
+    | '/importar'
+    | '/pendencias'
+    | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/colaboradores'
+    | '/escala'
+    | '/escala-fixa'
+    | '/fora-da-escala'
+    | '/frotas'
+    | '/importar'
+    | '/pendencias'
+    | '/api/auth/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/colaboradores'
+    | '/escala'
+    | '/escala-fixa'
+    | '/fora-da-escala'
+    | '/frotas'
+    | '/importar'
+    | '/pendencias'
+    | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ColaboradoresRoute: typeof ColaboradoresRoute
+  EscalaRoute: typeof EscalaRoute
+  EscalaFixaRoute: typeof EscalaFixaRoute
+  ForaDaEscalaRoute: typeof ForaDaEscalaRoute
+  FrotasRoute: typeof FrotasRoute
+  ImportarRoute: typeof ImportarRoute
+  PendenciasRoute: typeof PendenciasRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +156,75 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/colaboradores': {
+      id: '/colaboradores'
+      path: '/colaboradores'
+      fullPath: '/colaboradores'
+      preLoaderRoute: typeof ColaboradoresRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/escala': {
+      id: '/escala'
+      path: '/escala'
+      fullPath: '/escala'
+      preLoaderRoute: typeof EscalaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/escala-fixa': {
+      id: '/escala-fixa'
+      path: '/escala-fixa'
+      fullPath: '/escala-fixa'
+      preLoaderRoute: typeof EscalaFixaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fora-da-escala': {
+      id: '/fora-da-escala'
+      path: '/fora-da-escala'
+      fullPath: '/fora-da-escala'
+      preLoaderRoute: typeof ForaDaEscalaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/frotas': {
+      id: '/frotas'
+      path: '/frotas'
+      fullPath: '/frotas'
+      preLoaderRoute: typeof FrotasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/importar': {
+      id: '/importar'
+      path: '/importar'
+      fullPath: '/importar'
+      preLoaderRoute: typeof ImportarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pendencias': {
+      id: '/pendencias'
+      path: '/pendencias'
+      fullPath: '/pendencias'
+      preLoaderRoute: typeof PendenciasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ColaboradoresRoute: ColaboradoresRoute,
+  EscalaRoute: EscalaRoute,
+  EscalaFixaRoute: EscalaFixaRoute,
+  ForaDaEscalaRoute: ForaDaEscalaRoute,
+  FrotasRoute: FrotasRoute,
+  ImportarRoute: ImportarRoute,
+  PendenciasRoute: PendenciasRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
