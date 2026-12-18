@@ -5,6 +5,7 @@
 - **Escala fixa do mês**: equipe padrão de cada frota (motorista + 2 ajudantes), com nomes e placas buscados por fórmulas numa aba "BD". Parte dos nomes foi digitada por cima das fórmulas, então o padrão já não é uniforme.
 - **Escala do dia 17.12 (PD)**: 36 linhas, uma por frota (32 próprias e 4 fretadas "FRET"), com Frota, Placa, Saída, Mapa, Motorista, Ajudante 1, 2 e 3, Rota e Notas. Diaristas ficam pintados de amarelo. No topo há a lista "Frotas PA".
 - **Fora da escala**: lista solta no rodapé, sem dizer o motivo (folga, falta ou atestado), com erros "#N/A" nas colunas Mapa e Rota.
+- **Escala do dia 18.12 (PD), o modelo de importação**: uma única aba, 31 frotas em rota, sem coluna "Ajudante 3" (por isso Rota e Notas ficam uma coluna antes em relação ao dia 17.12), sem fretadas e sem diaristas. Em "Fora da escala" há 4 frotas paradas com a equipe completa (12, 15, 27 e 30) e 7 pessoas avulsas. A lista "Frotas PA" mudou de um dia para o outro.
 - **Listagem de empregados**: 119 pessoas — 76 ajudantes, 38 motoristas de caminhão, 5 motoristas puxadores; 84 em Presidente Dutra e 35 em Colinas; 5 afastados.
 - **Divergências**: os códigos da listagem não são os mesmos usados na escala, e cerca de 20 nomes estão escritos de forma diferente entre as planilhas.
 
@@ -38,6 +39,9 @@ Importar arquivo do dia  ->  Conferência  ->  Escala do dia (editável)  ->  Ex
 - O sistema localiza a linha de títulos (Frota, Placa, Saída, Mapa, Motorista, Ajudante…, Rota) em vez de depender de posição fixa, para tolerar colunas a mais, como "Ajudante 3".
 - Lê a data do topo e a lista "Frotas PA".
 - Tudo acima de "FORA DA ESCALA" vira linha de frota; tudo abaixo vira colaborador ou frota fora da escala.
+- Frotas com o mesmo número e marcação diferente, como "29" e "29(N)", são tratadas como frotas distintas.
+- Em "Fora da escala", a equipe que aparece na linha de uma frota parada fica ligada a essa frota; os nomes sem frota entram como avulsos. Os erros "#N/A" de Mapa e Rota são ignorados.
+- O código da escala se repete entre motoristas e ajudantes (o código 3 é um motorista e também um ajudante), então o reconhecimento usa código + função.
 - Cada pessoa é reconhecida pelo código da escala e, se faltar, pelo nome. Quem não for reconhecido aparece na conferência para você escolher o colaborador certo ou marcar como diarista.
 - Quem está no cadastro e não aparece em nenhuma frota entra em "Fora da escala" como "Disponível" (ou "Afastado", se assim constar no cadastro), pronto para você marcar Folga, Falta ou Atestado.
 - Reimportar o mesmo dia pergunta antes de substituir a escala já editada.
@@ -48,12 +52,13 @@ Importar arquivo do dia  ->  Conferência  ->  Escala do dia (editável)  ->  Ex
 - **Cargos**: Motorista (caminhão e puxador, com o tipo guardado) e Ajudante.
 - **Regiões**: Presidente Dutra e Colinas.
 - **Frotas**: as 32 da aba "BD" mais as que aparecem na escala de 17.12, com a placa em uso na escala do dia quando houver diferença.
-- **Escala fixa de dezembro** e **escala de 17.12** já carregadas como exemplo.
+- **Escala fixa de dezembro** e as escalas de **17.12** e **18.12** já carregadas.
 - Os cerca de 20 nomes divergentes entram numa lista de pendências para você confirmar o par correto.
 
 ## Pontos assumidos
 
-- O arquivo de 18.12 não chegou anexado. A importação será construída sobre o layout do arquivo de 17.12, que tem o mesmo nome-padrão; se o de 18.12 tiver diferenças, ajusto ao recebê-lo.
+- O arquivo de 18.12 é o modelo de importação, e o de 17.12 também será aceito, já que a única diferença de layout é a coluna "Ajudante 3". A aba extra "COLINAS" do arquivo de 17.12 não é importada.
+- A escala de 18.12 entra já carregada, junto com a de 17.12, para você ver a comparação entre os dois dias.
 - Acesso único: só você entra, com e-mail e senha. Não haverá cadastro aberto para outras pessoas; sem login, nenhuma tela ou dado aparece.
 - Motoristas puxadores ficam junto dos motoristas, com o tipo identificado.
 
@@ -63,7 +68,7 @@ Importar arquivo do dia  ->  Conferência  ->  Escala do dia (editável)  ->  Ex
 - Tabelas: `regioes`, `colaboradores` (cargo, tipo de motorista, região, código da listagem, código da escala, nome curto, situação), `frotas` (número, placa, tipo, sufixo N/TN, PA, região), `escala_fixa` (mês, frota, motorista, ajudantes), `escalas` (data, região), `escala_linhas` (frota, placa, saída, mapa, rota, notas), `escala_alocacoes` (linha, colaborador ou nome de diarista, função), `ausencias` (data, colaborador, motivo: folga, falta, atestado, afastado, disponível).
 - Acesso às tabelas restrito ao usuário autenticado; uma única conta, com criação de novas contas desativada depois do primeiro cadastro. Sem tabela de papéis, pois não há níveis de acesso.
 - Leitura e geração de Excel no navegador com a biblioteca SheetJS/ExcelJS; exportação formatada com as cores da marca.
-- Testes automatizados para as regras de importação: divisão frotas / fora da escala, reconhecimento por código e nome, detecção de pessoa duplicada.
+- Testes automatizados para as regras de importação: leitura dos arquivos de 17.12 e 18.12 (com e sem "Ajudante 3"), divisão frotas / fora da escala, frotas "29" e "29(N)" separadas, reconhecimento por código + função e por nome, detecção de pessoa duplicada.
 - Logo enviada como asset do app e base das cores (azul #1C3F94 e branco).
 
 ## Ideias opcionais
