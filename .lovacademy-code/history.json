@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-19T03:48:21.434Z",
+  "updated_at": "2026-12-19T03:48:25.960Z",
   "messages": [
     {
       "role": "user",
@@ -41,6 +41,10 @@
     {
       "role": "assistant",
       "text": "Corrigi a causa provável do erro: as linhas carregadas do banco podem trazer `equipe` como JSON em formato inesperado, e a tela chamava `.map()` diretamente. A escala agora valida que `equipe` seja um array antes de processá-la; se vier em outro formato, usa uma equipe vazia em vez de quebrar a página."
+    },
+    {
+      "role": "assistant",
+      "text": "Alterações aplicadas no GitHub: src/components/discar/workspace.tsx"
     }
   ]
 }
