@@ -23,7 +23,7 @@ interface PrintDocumentProps {
 
 const person = (line: Line, slot: number) => line.equipe.find(p => p.slot === slot);
 
-function PersonName({ value }: { value?: Person }) {
+function PersonName({ value }: { value: Person | undefined }) {
   if (!value?.nome) return <span className="print-empty">—</span>;
   const kind = value.diarista ? 'Diarista' : value.externo && value.nome !== 'FRET' ? 'Freteiro' : '';
   return <span className={value.diarista ? 'print-person print-diarista' : value.externo ? 'print-person print-freteiro' : 'print-person'}>{value.nome}{kind && <small>{kind}</small>}</span>;

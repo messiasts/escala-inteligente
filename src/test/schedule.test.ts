@@ -1,5 +1,5 @@
 import { describe,it,expect } from 'vitest';
-import { parseRows, resolvePerson, duplicatePeople, outsideEmployees, type Employee, type Line, type Reference } from '../lib/schedule';
+import { parseRows, resolvePerson, duplicatePeople, outsideEmployees, splitScheduleByRegion, manualPerson, type Employee, type Fleet, type Line, type Reference } from '../lib/schedule';
 import day17 from './fixtures/day-17.json';
 import day18 from './fixtures/day-18.json';
 const rows=(raw:unknown[][])=>raw.map(r=>r.map(v=>v&&typeof v==='object'&&'date' in v?new Date(String(v.date)):v));
@@ -15,4 +15,6 @@ describe('Modelo Discar',()=>{
  it('avisa pessoa repetida em frotas ativas, não em frota parada',()=>{const s=parseRows(rows(day18),[],[],[],'Presidente Dutra');const l=s.linhas[0]!;const p=resolvePerson('3','Motorista',0,refs,[]);const a={...l,equipe:[p]};expect(duplicatePeople([a,{...a,id:'second'}])).toEqual(['Motorista']);expect(duplicatePeople([a,{...a,parada:true}])).toEqual([]);});
  it('quem não está em rota fica fora da escala por região',()=>{const s=parseRows(rows(day18),[],[],[],'Presidente Dutra');const a={...s.linhas[0]!,equipe:[resolvePerson('3','Motorista',0,refs,[])]};expect(outsideEmployees([emp('driver','Motorista'),emp('helper','Ajudante'),{...emp('other','Motorista'),regiao:'Colinas'}],[a],refs,'Presidente Dutra').map(e=>e.id)).toEqual(['helper']);});
  it('não lê arquivo sem os títulos do modelo',()=>{expect(()=>parseRows([['Qualquer título']],[],[],[],'Presidente Dutra')).toThrow('títulos');});
+ it('separa a importação pelo cadastro e faz de toda frota de Colinas uma PA',()=>{const parsed=parseRows(rows(day18),[],[],[],'Presidente Dutra');const regionalFleets:Fleet[]=parsed.linhas.filter(l=>l.pa).map(l=>({id:l.id,numero:l.frota,placa:l.placa,tipo:'Própria',regiao:'Colinas',sufixo:'N'}));const split=splitScheduleByRegion(parsed,regionalFleets,[]);expect(split['Presidente Dutra'].linhas.filter(l=>!l.parada)).toHaveLength(22);expect(split.Colinas.linhas.filter(l=>!l.parada)).toHaveLength(9);expect(split['Presidente Dutra'].linhas.every(l=>!l.pa)).toBe(true);expect(split.Colinas.linhas.every(l=>l.pa)).toBe(true);});
+ it('cadastra nome esporádico sem vínculo permanente e com o tipo correto',()=>{expect(manualPerson('  Nome Exemplo  ',0,'Freteiro')).toMatchObject({nome:'Nome Exemplo',slot:0,externo:true,diarista:false,colaborador_id:null});expect(manualPerson('Diarista Exemplo',1,'Diarista')).toMatchObject({slot:1,externo:false,diarista:true,colaborador_id:null});});
 });

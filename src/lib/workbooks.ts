@@ -12,20 +12,9 @@ export interface ExportOutside {
 export async function readSchedule(file: File, refs: Reference[], employees: Employee[], fleets: Fleet[], region: Region) {
   if (!file.name.toLowerCase().endsWith('.xlsx')) throw new Error('Selecione uma planilha Excel .xlsx.');
   if (file.size > 15 * 1024 * 1024) throw new Error('O arquivo deve ter até 15 MB.');
-  const ExcelJS = await import('exceljs');
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(await file.arrayBuffer());
-  const ws = workbook.getWorksheet('FIXA') ?? workbook.worksheets[0];
-  if (!ws) throw new Error('A planilha está vazia.');
-  const rows: unknown[][] = [];
-  ws.eachRow({ includeEmpty: true }, row => {
-    const cells: unknown[] = [];
-    for (let i = 1; i <= ws.columnCount; i++) {
-      const v = row.getCell(i).value;
-      cells.push(v && typeof v === 'object' && !(v instanceof Date) ? 'result' in v ? v.result : 'richText' in v ? v.richText.map(x => x.text).join('') : 'text' in v ? v.text : null : v);
-    }
-    rows.push(cells);
-  });
+  const readXlsxFile = (await import('read-excel-file/browser')).default;
+  const rows = await readXlsxFile(file);
+  if (!rows.length) throw new Error('A planilha está vazia.');
   return parseRows(rows, refs, employees, fleets, region);
 }
 
