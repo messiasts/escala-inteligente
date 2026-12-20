@@ -5,12 +5,12 @@
 - [x] Importação com conferência e exportação Excel/impressão.
 - [x] Testes das regras e verificação das telas.
 
-## Em andamento
-- [ ] Aplicar Montserrat Alternates aos títulos e subtítulos.
-- [ ] Separar importação e salvamento por Presidente Dutra e Colinas, com PA em Colinas.
-- [ ] Permitir diaristas e freteiros esporádicos na edição.
-- [ ] Criar impressão profissional e exportação Excel detalhada.
-- [ ] Testar regras, telas, impressão e download.
+## Alterações verificadas
+- [x] Aplicar Montserrat Alternates aos títulos e subtítulos.
+- [x] Separar importação e salvamento por Presidente Dutra e Colinas, com PA em Colinas.
+- [x] Permitir diaristas e freteiros esporádicos na edição.
+- [x] Criar impressão profissional e exportação Excel detalhada.
+- [x] Testar regras, telas, impressão e download.
 
 ## Aguardando o proprietário
 - Confirmar as 22 correspondências de nomes na tela de conferência.

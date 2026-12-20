@@ -13,9 +13,10 @@ export async function readSchedule(file: File, refs: Reference[], employees: Emp
   if (!file.name.toLowerCase().endsWith('.xlsx')) throw new Error('Selecione uma planilha Excel .xlsx.');
   if (file.size > 15 * 1024 * 1024) throw new Error('O arquivo deve ter até 15 MB.');
   const readXlsxFile = (await import('read-excel-file/browser')).default;
-  const rows = await readXlsxFile(file);
-  if (!rows.length) throw new Error('A planilha está vazia.');
-  return parseRows(rows, refs, employees, fleets, region);
+  const sheets = await readXlsxFile(file);
+  const sheet = sheets.find(item => item.sheet === 'FIXA') ?? sheets[0];
+  if (!sheet?.data.length) throw new Error('A planilha está vazia.');
+  return parseRows(sheet.data, refs, employees, fleets, region);
 }
 
 const BLUE = 'FF1C3F94';

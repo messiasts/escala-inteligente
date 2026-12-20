@@ -65,11 +65,11 @@ export function PrintDocument({ date, region, lines, outside, avulsos, logoUrl, 
     </div>
     <section className="print-section">
       <div className="print-section-title"><div><span>OPERAÇÃO DO DIA</span><h2>Frotas e equipes</h2></div><p>{region === 'Colinas' ? 'Frotas PA • Colinas' : 'Presidente Dutra'}</p></div>
-      {fleetTable(active, orientation === 'portrait')}
+      {fleetTable(active)}
     </section>
     {parked.length > 0 && <section className="print-section print-break-avoid">
       <div className="print-section-title"><div><span>FORA DA ESCALA</span><h2>Frotas paradas</h2></div><p>{parked.length} veículos</p></div>
-      {fleetTable(parked, true)}
+      {fleetTable(parked)}
     </section>}
     {showOutside && <section className="print-section print-outside">
       <div className="print-section-title"><div><span>DISPONIBILIDADE</span><h2>Colaboradores fora da escala</h2></div><p>{outsideRows.length} pessoas</p></div>
