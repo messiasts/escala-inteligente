@@ -138,24 +138,24 @@ export async function exportSchedule(schedule: Schedule, lines: Line[], outside:
   summary.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 1, margins: { left: 0.3, right: 0.3, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } };
 
   const day = workbook.addWorksheet('Escala do dia', { views: [{ state: 'frozen', ySplit: 4, showGridLines: false }] });
-  title(day, `ESCALA DE DISTRIBUIÇÃO • ${schedule.regiao.toUpperCase()}`, `${formattedDate} • ${active.length} frotas em rota • ${parked.length} paradas${schedule.regiao === 'Colinas' ? ' • Frotas PA' : ''}`, 14);
-  const columns = ['Nº', 'Frota', 'Região', 'Placa', 'Saída', 'Mapa', 'Motorista', 'Ajudante 1', 'Ajudante 2', 'Ajudante 3', 'Rota', 'Observações', 'Situação', 'Identificação'];
+  title(day, `ESCALA DE DISTRIBUIÇÃO • ${schedule.regiao.toUpperCase()}`, `${formattedDate} • ${active.length} frotas em rota • ${parked.length} paradas${schedule.regiao === 'Colinas' ? ' • Frotas PA' : ''}`, 13);
+  const columns = ['Nº', 'Frota', 'Região', 'Placa', 'Saída', 'Mapa', 'Motorista', 'Ajudante 1', 'Ajudante 2', 'Ajudante 3', 'Rota', 'Situação', 'Identificação'];
   day.getRow(4).values = columns;
   header(day.getRow(4));
   [...active, ...parked].forEach((line, index) => {
     const team = [0, 1, 2, 3].map(slot => line.equipe.find(p => p.slot === slot));
     const identification = [line.pa ? 'PA' : '', line.frota === 'FRET' ? 'Fretada' : '', team.some(p => p?.diarista) ? 'Com diarista' : '', team.some(p => p?.externo && p.nome !== 'FRET') ? 'Com freteiro' : ''].filter(Boolean).join(' • ') || 'Equipe cadastrada';
-    const row = day.addRow([index + 1, line.frota, schedule.regiao, line.placa, line.saida, line.mapa, ...team.map(p => p?.nome ?? ''), line.rota, line.notas, line.parada ? 'Parada' : 'Em rota', identification]);
+    const row = day.addRow([index + 1, line.frota, schedule.regiao, line.placa, line.saida, line.mapa, ...team.map(p => p?.nome ?? ''), line.rota, line.parada ? 'Parada' : 'Em rota', identification]);
     body(row, index % 2 === 1);
     row.getCell(2).font = { name: 'Arial', size: 10, bold: true, color: { argb: BLUE } };
     team.forEach((p, teamIndex) => {
       if (p?.diarista) row.getCell(teamIndex + 7).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: YELLOW } };
       if (p?.externo && p.nome !== 'FRET') row.getCell(teamIndex + 7).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: BLUE_SOFT } };
     });
-    row.getCell(13).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: line.parada ? YELLOW : GREEN } };
+    row.getCell(12).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: line.parada ? YELLOW : GREEN } };
   });
-  day.autoFilter = { from: { row: 4, column: 1 }, to: { row: Math.max(4, day.rowCount), column: 14 } };
-  [6, 11, 20, 14, 10, 13, 25, 25, 25, 25, 32, 32, 13, 25].forEach((width, index) => { day.getColumn(index + 1).width = width; });
+  day.autoFilter = { from: { row: 4, column: 1 }, to: { row: Math.max(4, day.rowCount), column: 13 } };
+  [6, 11, 20, 14, 10, 13, 25, 25, 25, 25, 32, 13, 25].forEach((width, index) => { day.getColumn(index + 1).width = width; });
   day.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.2, right: 0.2, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 } };
   day.headerFooter.oddFooter = '&LAmbev Discar&C&P de &N&R' + formattedDate;
 

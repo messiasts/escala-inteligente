@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { z } from 'zod';
+import { validateCatalogImport, catalogKey } from './catalog-import';
 import { scheduleSchema, duplicatePeople, effectivePerson, type Reference, type Schedule, type Fleet } from './schedule';
 import type { Database, Json } from '@/integrations/supabase/types';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -61,4 +62,15 @@ export const saveCatalog=createServerFn({method:'POST'}).middleware([requireSupa
  else if(data.kind==='absence'){const {kind,...values}=data;result=await db.from('ausencias').upsert(values,{onConflict:'data,colaborador_id'});}
  else result=await db.from('escala_fixa').update({equipe:data.equipe as unknown as NonNullable<Json>,saida:data.saida}).eq('id',data.id);
  if(result.error)throw new Error('Não foi possível salvar. Confira os campos e tente novamente.');return {ok:true};
+});
+
+export const importCatalog=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(validateCatalogImport).handler(async({data,context})=>{
+ await owner(context.supabase,context.userId);const db=context.supabase;
+ const existing=data.kind==='employees'?await all((a,b)=>db.from('colaboradores').select('*').order('id').range(a,b)):data.kind==='fleets'?await all((a,b)=>db.from('frotas').select('*').order('id').range(a,b)):await all((a,b)=>db.from('escala_fixa').select('*').eq('mes',data.rows[0]?.mes??'').order('id').range(a,b));
+ if(data.kind==='fixed'){
+  const {refs,fleets}=await scheduleReferences(db);const employees=await all((a,b)=>db.from('colaboradores').select('id,cargo').order('id').range(a,b));
+  for(const row of data.rows){if(!fleets.some(f=>f.id===row.frota_id&&f.numero===row.frota))throw new Error('Frota não cadastrada. Reimporte a planilha.');for(const raw of row.equipe){const p=effectivePerson(raw,refs);if(!p.diarista&&!p.externo&&!employees.some(e=>e.id===p.colaborador_id&&e.cargo===(p.slot===0?'Motorista':'Ajudante')))throw new Error('Colaborador não reconhecido ou cargo incorreto.');}}
+ }
+ const rows=data.rows.map(row=>{const matches=existing.filter(e=>catalogKey(data.kind,e)===catalogKey(data.kind,row));if(matches.length>1)throw new Error('Cadastro ambíguo. Corrija os registros repetidos antes de importar.');return {...row,...(matches[0]?{id:matches[0].id}:{})};});
+ const result=await db.rpc('import_catalog',{payload:{kind:data.kind,rows} as unknown as Json});if(result.error)throw new Error('Não foi possível importar. Nenhum cadastro foi alterado. Confira a planilha e tente novamente.');return {count:result.data};
 });

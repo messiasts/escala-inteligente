@@ -239,17 +239,20 @@ button:disabled { cursor: not-allowed; opacity: .6; }
 .print-preview{max-height:55vh;overflow:auto;border:1px solid var(--border);padding:12px;border-radius:8px;background:var(--card)}
 .print-root{display:none}
 @media print {
- @page{size:A4 landscape;margin:10mm}
- @page portrait{size:A4 portrait;margin:11mm}
+ @page{size:A4 landscape;margin:8mm}
  .discar-sidebar,.discar-main,.no-print,[data-slot='dialog-overlay'],[data-slot='dialog-content']{display:none!important}
  .discar-shell{display:block;min-height:0}
- .print-root{display:block;color:var(--foreground);background:var(--card);print-color-adjust:exact}
+ .print-root{width:281mm;zoom:var(--print-scale,1);display:block;color:var(--foreground);background:var(--card);print-color-adjust:exact}
  .print-portrait{page:portrait}
  .print-document{font-size:8px}
  .print-header,.print-summary,.print-section-title,.print-table tr,.print-footer{break-inside:avoid}
  .print-table thead{display:table-header-group}
  .print-section{break-before:auto}
- .print-outside{break-before:page}
+ .print-table td{padding:4px;font-size:8px;line-height:1.2}
+ .print-brand{padding:8px 12px}
+ .print-brand img{width:38px;height:38px}
+ .print-brand h1{font-size:17px}
+ .print-region{padding:8px 12px}
  body{background:var(--card)}
 }
 @media(max-width:760px){

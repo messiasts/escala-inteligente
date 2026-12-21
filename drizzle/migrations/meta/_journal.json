@@ -22,6 +22,13 @@
       "when": 1797627700275,
       "tag": "0002_save_regional_schedule_import",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797820945372,
+      "tag": "0003_atomic_catalog_import",
+      "breakpoints": true
     }
   ]
 }

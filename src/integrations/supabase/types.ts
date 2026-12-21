@@ -322,6 +322,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      import_catalog: { Args: { payload: Json }; Returns: number }
       save_schedule: { Args: { payload: Json }; Returns: string }
       save_schedule_pair: { Args: { payload: Json }; Returns: Json }
     }
