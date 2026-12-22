@@ -3,6 +3,7 @@ import { parseRows } from './schedule';
 
 export interface ExportOutside {
   nome: string;
+  codigo?: string;
   cargo: string;
   motivo: string;
   frota?: string;
@@ -31,151 +32,42 @@ const YELLOW = 'FFFFE89B';
 const GREEN = 'FFE7F6EF';
 const RED = 'FFFDECEA';
 
-export async function exportSchedule(schedule: Schedule, lines: Line[], outside: ExportOutside[]) {
-  const ExcelJS = await import('exceljs');
-  const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'Discar Escalas';
-  workbook.lastModifiedBy = 'Discar Escalas';
-  workbook.created = new Date();
-  workbook.modified = new Date();
-  workbook.company = 'Ambev Discar';
-  workbook.subject = `Escala de distribuição • ${schedule.regiao}`;
+export interface RegionalExport { schedule: Schedule; lines: Line[]; outside: ExportOutside[] }
+export function groupOutside(outside:ExportOutside[]) {
+ return [...outside].sort((a,b)=>a.motivo.localeCompare(b.motivo,'pt-BR')||a.cargo.localeCompare(b.cargo,'pt-BR')||a.nome.localeCompare(b.nome,'pt-BR'));
+}
+export async function exportRegionalSchedules(regions:RegionalExport[]) {
+ const ExcelJS=await import('exceljs');const book=new ExcelJS.Workbook();book.creator='Discar Escalas';book.company='Ambev Discar';
+ for(const region of ['Presidente Dutra','Colinas'] as Region[]){
+  const data=regions.find(r=>r.schedule.regiao===region);if(!data)throw new Error('Carregue as duas regiões antes de exportar.');
+  const {schedule,lines}=data;const active=lines.filter(l=>!l.parada);const parked=lines.filter(l=>l.parada);
+  const outside=groupOutside([...data.outside,...schedule.avulsos.map(p=>({nome:p.nome,codigo:p.codigo,cargo:p.slot===0?'Motorista':'Ajudante',motivo:'Disponível',avulso:true}))]);
+  const sheet=book.addWorksheet(region==='Colinas'?'COLINAS':'P. DUTRA',{views:[{state:'frozen',ySplit:6,showGridLines:false}]});
+  const color=(row:import('exceljs').Row,bg:string,fg=TEXT,bold=false)=>{row.eachCell({includeEmpty:true},cell=>{cell.font={name:'Arial',size:10,bold,color:{argb:fg}};cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:bg}};cell.alignment={vertical:'middle',wrapText:true};cell.border={bottom:{style:'thin',color:{argb:BORDER}}};});};
+  const banner=(text:string)=>{const row=sheet.addRow([text]);sheet.mergeCells(row.number,1,row.number,15);row.height=26;color(row,BLUE_SOFT,BLUE,true);return row;};
+  sheet.mergeCells('A1:O2');const title=sheet.getCell('A1');title.value=`AMBEV DISCAR • ${region.toUpperCase()}`;title.font={name:'Montserrat Alternates',size:20,bold:true,color:{argb:WHITE}};title.fill={type:'pattern',pattern:'solid',fgColor:{argb:BLUE}};title.alignment={vertical:'middle',indent:1};sheet.getRow(1).height=25;sheet.getRow(2).height=20;
+  sheet.mergeCells('A3:O3');sheet.getCell('A3').value=`${schedule.data.split('-').reverse().join('/')} • ${active.length} em rota • ${parked.length} paradas • ${outside.length} fora da escala`;sheet.getRow(3).height=24;sheet.getCell('A3').font={name:'Arial',size:11,color:{argb:MUTED}};
+  sheet.mergeCells('A4:O4');sheet.getCell('A4').value='Diaristas: amarelo • Freteiros: azul • Códigos da escala ao lado dos nomes • Use os filtros da tabela';sheet.getCell('A4').font={size:9,color:{argb:MUTED}};
+  banner('OPERAÇÃO DO DIA • FROTAS E EQUIPES');
+  const headers=['Frota','Placa','Saída','Mapa','Cód. Motorista','Motorista','Cód. Ajudante 1','Ajudante 1','Cód. Ajudante 2','Ajudante 2','Cód. Ajudante 3','Ajudante 3','Rota','Situação','Identificação'];
+  const values=[...active,...parked].map(l=>{const team=[0,1,2,3].flatMap(slot=>{const p=l.equipe.find(p=>p.slot===slot);return [p?.codigo??'',p?.nome??''];});return [l.frota,l.placa,l.saida,l.mapa,...team,l.rota,l.parada?'Parada':'Em rota',l.pa?'PA • Colinas':l.frota==='FRET'?'Fretada':'Própria'];});
+  sheet.addTable({name:region==='Colinas'?'EquipeColinas':'EquipePD',ref:'A6',headerRow:true,totalsRow:false,style:{theme:'TableStyleMedium2',showRowStripes:true},columns:headers.map(name=>({name,filterButton:true})),rows:values});
+  color(sheet.getRow(6),BLUE_DARK,WHITE,true);sheet.getRow(6).height=30;
+  [...active,...parked].forEach((l,index)=>{const row=sheet.getRow(index+7);row.height=38;color(row,index%2?ICE:WHITE);l.equipe.forEach(p=>{if(p.diarista||p.externo)row.getCell(6+p.slot*2).fill={type:'pattern',pattern:'solid',fgColor:{argb:p.diarista?YELLOW:BLUE_SOFT}};});row.getCell(14).fill={type:'pattern',pattern:'solid',fgColor:{argb:l.parada?YELLOW:GREEN}};});
+  sheet.addRow([]);banner('FORA DA ESCALA • ORGANIZADO POR MOTIVO E CARGO');
+  let group='';for(const p of outside){const key=`${p.motivo} • ${p.cargo}`;if(key!==group){group=key;banner(`${key.toUpperCase()} • ${outside.filter(x=>x.motivo===p.motivo&&x.cargo===p.cargo).length} pessoas`);const row=sheet.addRow(['Código','Colaborador','Cargo','Motivo','Frota parada','Origem']);color(row,BLUE_DARK,WHITE,true);row.height=25;}
+   const row=sheet.addRow([p.codigo??'',p.nome,p.cargo,p.motivo,p.frota??'',p.avulso?'Avulso':'Cadastro']);color(row,p.motivo==='Falta'?RED:p.motivo==='Disponível'?GREEN:YELLOW);row.height=38;
 
-  const active = lines.filter(line => !line.parada);
-  const parked = lines.filter(line => line.parada);
-  const outsideRows: ExportOutside[] = [
-    ...outside,
-    ...schedule.avulsos.map(p => ({ nome: p.nome, cargo: p.slot === 0 ? 'Motorista' : 'Ajudante', motivo: 'Disponível', avulso: true })),
-  ];
-  const formattedDate = schedule.data.split('-').reverse().join('/');
-  const people = active.flatMap(line => line.equipe).filter(p => p.nome && p.nome !== 'FRET');
-  const diaristas = people.filter(p => p.diarista).length;
-  const freteiros = people.filter(p => p.externo && p.nome !== 'FRET').length;
-
-  const title = (sheet: import('exceljs').Worksheet, text: string, subtitle: string, lastColumn: number) => {
-    sheet.mergeCells(1, 1, 2, lastColumn);
-    const cell = sheet.getCell('A1');
-    cell.value = text;
-    cell.font = { name: 'Montserrat Alternates', size: 20, bold: true, color: { argb: WHITE } };
-    cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
-    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: BLUE } };
-    for (let row = 1; row <= 2; row++) for (let column = 1; column <= lastColumn; column++) sheet.getCell(row, column).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: BLUE } };
-    sheet.getRow(1).height = 27;
-    sheet.getRow(2).height = 18;
-    sheet.mergeCells(3, 1, 3, lastColumn);
-    sheet.getCell('A3').value = subtitle;
-    sheet.getCell('A3').font = { name: 'Arial', size: 10, color: { argb: MUTED } };
-    sheet.getCell('A3').alignment = { vertical: 'middle', indent: 1 };
-    sheet.getRow(3).height = 23;
-  };
-
-  const section = (sheet: import('exceljs').Worksheet, row: number, text: string, lastColumn: number) => {
-    sheet.mergeCells(row, 1, row, lastColumn);
-    const cell = sheet.getCell(row, 1);
-    cell.value = text;
-    cell.font = { name: 'Montserrat Alternates', size: 10, bold: true, color: { argb: BLUE } };
-    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: BLUE_SOFT } };
-    cell.alignment = { vertical: 'middle', indent: 1 };
-    sheet.getRow(row).height = 23;
-  };
-
-  const header = (row: import('exceljs').Row) => {
-    row.height = 28;
-    row.eachCell(cell => {
-      cell.font = { name: 'Arial', size: 9, bold: true, color: { argb: WHITE } };
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: BLUE_DARK } };
-      cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-      cell.border = { top: { style: 'thin', color: { argb: BLUE_DARK } }, left: { style: 'thin', color: { argb: BLUE_DARK } }, bottom: { style: 'thin', color: { argb: BLUE_DARK } }, right: { style: 'thin', color: { argb: BLUE_DARK } } };
-    });
-  };
-
-  const body = (row: import('exceljs').Row, striped: boolean) => {
-    row.height = 29;
-    row.eachCell({ includeEmpty: true }, cell => {
-      cell.font = { name: 'Arial', size: 9, color: { argb: TEXT } };
-      cell.alignment = { vertical: 'middle', wrapText: true };
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: striped ? ICE : WHITE } };
-      cell.border = { top: { style: 'thin', color: { argb: BORDER } }, left: { style: 'thin', color: { argb: BORDER } }, bottom: { style: 'thin', color: { argb: BORDER } }, right: { style: 'thin', color: { argb: BORDER } } };
-    });
-  };
-
-  const summary = workbook.addWorksheet('Resumo', { views: [{ showGridLines: false }] });
-  title(summary, 'DISCAR ESCALAS', `Resumo executivo • ${formattedDate} • ${schedule.regiao}`, 6);
-  section(summary, 5, 'VISÃO GERAL DA OPERAÇÃO', 6);
-  summary.addRow([]);
-  summary.getRow(6).values = ['Indicador', 'Quantidade', 'Detalhe', '', 'Documento', 'Valor'];
-  header(summary.getRow(6));
-  const metrics = [
-    ['Frotas em rota', active.length, `${active.reduce((n, l) => n + l.equipe.filter(p => p.slot === 0 && p.nome).length, 0)} motoristas alocados`],
-    ['Frotas paradas', parked.length, parked.map(l => l.frota).join(', ') || 'Nenhuma frota parada'],
-    ['Pessoas escaladas', people.length, `${diaristas} diaristas • ${freteiros} freteiros`],
-    ['Pessoas avulsas', schedule.avulsos.length, 'Relacionadas na aba Fora da escala'],
-    ['Fora da escala', outsideRows.length, `${outsideRows.filter(p => p.motivo === 'Disponível').length} disponíveis para alocação`],
-  ];
-  metrics.forEach((metric, index) => {
-    const row = summary.addRow([...metric, '', 'Região', schedule.regiao]);
-    body(row, index % 2 === 1);
-    row.getCell(2).font = { name: 'Montserrat Alternates', size: 14, bold: true, color: { argb: BLUE } };
-    if (index === 0) { row.getCell(5).value = 'Data'; row.getCell(6).value = formattedDate; }
-    if (index === 1) { row.getCell(5).value = 'Emitido por'; row.getCell(6).value = 'Discar Escalas'; }
-  });
-  section(summary, 13, 'DISPONIBILIDADE E AUSÊNCIAS', 6);
-  summary.getRow(14).values = ['Motivo', 'Quantidade', 'Orientação'];
-  header(summary.getRow(14));
-  ['Disponível', 'Folga', 'Falta', 'Atestado', 'Afastado'].forEach((reason, index) => {
-    const guidance = reason === 'Disponível' ? 'Pode ser alocado na operação' : reason === 'Folga' ? 'Folga programada' : reason === 'Falta' ? 'Ausência não justificada' : reason === 'Atestado' ? 'Ausência com atestado' : 'Afastamento cadastrado';
-    const row = summary.addRow([reason, outsideRows.filter(p => p.motivo === reason).length, guidance]);
-    body(row, index % 2 === 1);
-    row.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: reason === 'Disponível' ? GREEN : reason === 'Falta' ? RED : YELLOW } };
-  });
-  section(summary, 21, 'LEITURA DO DOCUMENTO', 6);
-  summary.mergeCells('A22:F22');
-  summary.getCell('A22').value = 'Diaristas aparecem em amarelo; freteiros em azul-claro. Use os filtros das abas para localizar frotas, pessoas, rotas e motivos.';
-  summary.getCell('A22').alignment = { wrapText: true, vertical: 'middle', indent: 1 };
-  summary.getCell('A22').font = { name: 'Arial', size: 10, color: { argb: MUTED } };
-  summary.getRow(22).height = 35;
-  [28, 14, 45, 4, 18, 24].forEach((width, index) => { summary.getColumn(index + 1).width = width; });
-  summary.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 1, margins: { left: 0.3, right: 0.3, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } };
-
-  const day = workbook.addWorksheet('Escala do dia', { views: [{ state: 'frozen', ySplit: 4, showGridLines: false }] });
-  title(day, `ESCALA DE DISTRIBUIÇÃO • ${schedule.regiao.toUpperCase()}`, `${formattedDate} • ${active.length} frotas em rota • ${parked.length} paradas${schedule.regiao === 'Colinas' ? ' • Frotas PA' : ''}`, 13);
-  const columns = ['Nº', 'Frota', 'Região', 'Placa', 'Saída', 'Mapa', 'Motorista', 'Ajudante 1', 'Ajudante 2', 'Ajudante 3', 'Rota', 'Situação', 'Identificação'];
-  day.getRow(4).values = columns;
-  header(day.getRow(4));
-  [...active, ...parked].forEach((line, index) => {
-    const team = [0, 1, 2, 3].map(slot => line.equipe.find(p => p.slot === slot));
-    const identification = [line.pa ? 'PA' : '', line.frota === 'FRET' ? 'Fretada' : '', team.some(p => p?.diarista) ? 'Com diarista' : '', team.some(p => p?.externo && p.nome !== 'FRET') ? 'Com freteiro' : ''].filter(Boolean).join(' • ') || 'Equipe cadastrada';
-    const row = day.addRow([index + 1, line.frota, schedule.regiao, line.placa, line.saida, line.mapa, ...team.map(p => p?.nome ?? ''), line.rota, line.parada ? 'Parada' : 'Em rota', identification]);
-    body(row, index % 2 === 1);
-    row.getCell(2).font = { name: 'Arial', size: 10, bold: true, color: { argb: BLUE } };
-    team.forEach((p, teamIndex) => {
-      if (p?.diarista) row.getCell(teamIndex + 7).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: YELLOW } };
-      if (p?.externo && p.nome !== 'FRET') row.getCell(teamIndex + 7).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: BLUE_SOFT } };
-    });
-    row.getCell(12).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: line.parada ? YELLOW : GREEN } };
-  });
-  day.autoFilter = { from: { row: 4, column: 1 }, to: { row: Math.max(4, day.rowCount), column: 13 } };
-  [6, 11, 20, 14, 10, 13, 25, 25, 25, 25, 32, 13, 25].forEach((width, index) => { day.getColumn(index + 1).width = width; });
-  day.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.2, right: 0.2, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 } };
-  day.headerFooter.oddFooter = '&LAmbev Discar&C&P de &N&R' + formattedDate;
-
-  const outsideSheet = workbook.addWorksheet('Fora da escala', { views: [{ state: 'frozen', ySplit: 4, showGridLines: false }] });
-  title(outsideSheet, 'COLABORADORES FORA DA ESCALA', `${formattedDate} • ${schedule.regiao} • ${outsideRows.length} pessoas`, 6);
-  outsideSheet.getRow(4).values = ['Colaborador', 'Cargo', 'Região', 'Origem', 'Frota parada', 'Motivo'];
-  header(outsideSheet.getRow(4));
-  outsideRows.forEach((p, index) => {
-    const row = outsideSheet.addRow([p.nome, p.cargo, schedule.regiao, p.avulso ? 'Pessoa avulsa' : 'Cadastro de colaboradores', p.frota || '—', p.motivo]);
-    body(row, index % 2 === 1);
-    row.getCell(1).font = { name: 'Arial', size: 9, bold: true, color: { argb: TEXT } };
-    row.getCell(6).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: p.motivo === 'Disponível' ? GREEN : p.motivo === 'Falta' ? RED : YELLOW } };
-  });
-  outsideSheet.autoFilter = { from: { row: 4, column: 1 }, to: { row: Math.max(4, outsideSheet.rowCount), column: 6 } };
-  [34, 18, 22, 29, 18, 18].forEach((width, index) => { outsideSheet.getColumn(index + 1).width = width; });
-  outsideSheet.pageSetup = { orientation: 'portrait', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.35, right: 0.35, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } };
-  outsideSheet.headerFooter.oddFooter = '&LAmbev Discar&C&P de &N&R' + formattedDate;
-
-  const buffer = await workbook.xlsx.writeBuffer();
-  return new Blob([buffer as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  if(!outside.length)sheet.addRow(['Nenhum colaborador fora da escala.']);
+  [12,38,14,16,13,38,13,38,13,38,13,38,34,14,20].forEach((width,i)=>{sheet.getColumn(i+1).width=width;});
+  sheet.pageSetup={orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.2,right:.2,top:.3,bottom:.3,header:.1,footer:.1}};sheet.headerFooter.oddFooter='&LAmbev Discar&C&P de &N&R'+schedule.data;
+ }
+ const buffer=await book.xlsx.writeBuffer();return new Blob([buffer as BlobPart],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+export async function exportSchedule(schedule:Schedule,lines:Line[],outside:ExportOutside[]) {
+ const other:Region=schedule.regiao==='Colinas'?'Presidente Dutra':'Colinas';
+ return exportRegionalSchedules([{schedule,lines,outside},{schedule:{...schedule,regiao:other,linhas:[],avulsos:[]},lines:[],outside:[]}]);
 }
 
 export function downloadBlob(blob: Blob, name: string) {

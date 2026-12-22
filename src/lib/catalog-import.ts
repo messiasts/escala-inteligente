@@ -14,7 +14,7 @@ export type CatalogKind=CatalogImport['kind'];
 export const catalogHeaders:Record<CatalogKind,string[]>= {
  employees:['Código','Nome completo','Cargo','Tipo motorista','Região','Situação'],
  fleets:['Frota','Placa','Tipo','Região','Sufixo'],
- fixed:['Frota','Saída','Motorista','Ajudante 1','Ajudante 2','Ajudante 3'],
+ fixed:['Frota','Placa','Saída','Motorista','Ajudante 1','Ajudante 2','Ajudante 3'],
 };
 export function catalogKey(kind:CatalogKind,row:Record<string,unknown>):string {
  if(kind==='employees')return [row['codigo'],row['cargo'],row['regiao']].map(normalize).join('|');

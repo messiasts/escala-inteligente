@@ -266,3 +266,8 @@ button:disabled { cursor: not-allowed; opacity: .6; }
  .discar-main>div>.panel.no-print>div:last-child>div:first-child {flex:1;min-width:130px}
  .discar-main>div>.panel.no-print>div:last-child>div:last-child {max-width:100%}
 }
+
+.print-outside-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.print-outside-grid>div{border:1px solid var(--border);padding:3px;font-size:8px}
+.print-outside-grid strong,.print-outside-grid span{display:block}
+.print-person small{display:inline}

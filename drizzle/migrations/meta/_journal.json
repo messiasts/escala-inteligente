@@ -29,6 +29,13 @@
       "when": 1797820945372,
       "tag": "0003_atomic_catalog_import",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797897651523,
+      "tag": "0004_match_catalog_inside_transaction",
+      "breakpoints": true
     }
   ]
 }

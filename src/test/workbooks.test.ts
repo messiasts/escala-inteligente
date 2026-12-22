@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import ExcelJS from 'exceljs';
-import { exportSchedule } from '../lib/workbooks';
+import { exportRegionalSchedules } from '../lib/workbooks';
 import type { Line, Schedule } from '../lib/schedule';
 
 const line: Line = {
@@ -13,8 +13,8 @@ const line: Line = {
 const schedule: Schedule = { data: '2026-12-18', regiao: 'Presidente Dutra', pa: '', avulsos: [], linhas: [line], substituir: true };
 
 describe('Exportação profissional', () => {
-  it('gera resumo, escala detalhada e fora da escala com dados do dia', async () => {
-    const blob = await exportSchedule(schedule, [line], [{ nome: 'Colaborador Exemplo', cargo: 'Ajudante', motivo: 'Folga' }]);
+  it('unifica regiões em abas próprias, inclui códigos e agrupa ausências', async () => {
+    const blob = await exportRegionalSchedules([{schedule,lines:[line],outside:[{ nome:'Pessoa Folga',cargo:'Ajudante',motivo:'Folga' },{nome:'Pessoa Falta',cargo:'Motorista',motivo:'Falta'}]},{schedule:{...schedule,regiao:'Colinas'},lines:[{...line,frota:'29(N)'}],outside:[]}]);
     const workbook = new ExcelJS.Workbook();
     const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
       const reader = new FileReader();
@@ -24,10 +24,12 @@ describe('Exportação profissional', () => {
     });
     await workbook.xlsx.load(buffer);
 
-    expect(workbook.worksheets.map(sheet => sheet.name)).toEqual(['Resumo', 'Escala do dia', 'Fora da escala']);
-    expect(workbook.getWorksheet('Escala do dia')?.getCell('B5').value).toBe('01(N)');
-    expect(workbook.getWorksheet('Escala do dia')?.getCell('K5').value).toBe('Rota Centro');
-    expect(workbook.getWorksheet('Fora da escala')?.getCell('F5').value).toBe('Folga');
+    expect(workbook.worksheets.map(sheet => sheet.name)).toEqual(['P. DUTRA','COLINAS']);
+    expect(workbook.getWorksheet('P. DUTRA')?.getCell('A7').value).toBe('01(N)');
+    expect(workbook.getWorksheet('P. DUTRA')?.getCell('M7').value).toBe('Rota Centro');
+    expect(workbook.getWorksheet('COLINAS')?.getCell('A7').value).toBe('29(N)');
+    const values=workbook.getWorksheet('P. DUTRA')?.getSheetValues().flat().join(' ');
+    expect(values).toContain('FALTA • MOTORISTA');expect(values).toContain('FOLGA • AJUDANTE');
     expect(blob.size).toBeGreaterThan(5000);
   });
 });
